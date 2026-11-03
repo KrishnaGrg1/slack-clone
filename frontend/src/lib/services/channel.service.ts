@@ -17,10 +17,13 @@ import type {
   LeaveChannelResponse,
 } from '../types/channel.type'
 import { getAuthHeader } from './helper'
+import type z from 'zod'
 
 // create channel
 export const createChannel = createServerFn({ method: 'POST' })
-  .validator((data) => CreateChannelSchema.parse(data))
+  .validator((data: z.input<typeof CreateChannelSchema>) =>
+    CreateChannelSchema.parse(data),
+  )
   .handler(async ({ data }) => {
     try {
       const headers = await getAuthHeader()

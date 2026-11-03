@@ -2,7 +2,6 @@ export interface User {
   id: string
   username: string
   email: string
-  password: string
   avatar_url: string
   created_at: string
 }

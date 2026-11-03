@@ -5,8 +5,11 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -15,19 +18,19 @@ import (
 )
 
 type StorageService struct {
-	client     *minio.Client
-	bucketName string
+	client        *minio.Client
+	bucketName    string
+	avatarBucket  string
+	publicBaseURL string
 }
 
-func NewMinIOStorage(minioURl, minioAcessKey, minioSecretAccessKey string) (*StorageService, error) {
-	endpoint := minioURl
-	accessKeyID := minioAcessKey
-	secretAccessKey := minioSecretAccessKey
-	useSSL := false // Set false for local HTTP testing
+func NewMinIOStorage(
+	endpoint, accessKey, secretKey string,
+	useSSL bool,
 
-	// Initialize MinIO client
-	minioClient, err := minio.New(endpoint, &minio.Options{
-		Creds:  credentials.NewStaticV4(accessKeyID, secretAccessKey, ""),
+) (*StorageService, error) {
+	client, err := minio.New(endpoint, &minio.Options{
+		Creds:  credentials.NewStaticV4(accessKey, secretKey, ""),
 		Secure: useSSL,
 		Region: "us-east-1",
 	})
@@ -35,22 +38,32 @@ func NewMinIOStorage(minioURl, minioAcessKey, minioSecretAccessKey string) (*Sto
 		return nil, fmt.Errorf("failed to init minio: %w", err)
 	}
 
-	bucketName := "huddle-recordings"
-	ctx := context.Background()
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
 
-	// Automatically ensure bucket exists on startup
-	exists, errBucketExists := minioClient.BucketExists(ctx, bucketName)
-	if errBucketExists == nil && !exists {
-		err = minioClient.MakeBucket(ctx, bucketName, minio.MakeBucketOptions{Region: "us-east-1"})
+	recordingBucket := "huddle-recordings"
+	avatarBucket := "avatar"
+
+	for _, bucket := range []string{recordingBucket, avatarBucket} {
+		exists, err := client.BucketExists(ctx, bucket)
 		if err != nil {
-			return nil, fmt.Errorf("failed to create bucket: %w", err)
+			return nil, fmt.Errorf("check bucket %q: %w", bucket, err)
 		}
-		log.Printf("Successfully created bucket: %s", bucketName)
+
+		if !exists {
+			if err := client.MakeBucket(ctx, bucket, minio.MakeBucketOptions{
+				Region: "us-east-1",
+			}); err != nil {
+				return nil, fmt.Errorf("create bucket %q: %w", bucket, err)
+			}
+		}
 	}
 
 	return &StorageService{
-		client:     minioClient,
-		bucketName: bucketName,
+		client:        client,
+		bucketName:    recordingBucket,
+		avatarBucket:  avatarBucket,
+		publicBaseURL: strings.TrimRight(endpoint, "/"),
 	}, nil
 }
 
@@ -87,4 +100,76 @@ func (s *StorageService) DownloadToTemp(ctx context.Context, objectName string) 
 	}
 
 	return tmpPath, nil
+}
+func (s *StorageService) AvatarURL(key string) string {
+	if key == "" || s.publicBaseURL == "" {
+		return ""
+	}
+
+	parts := strings.Split(key, "/")
+	for i, part := range parts {
+		parts[i] = url.PathEscape(part)
+	}
+
+	return s.publicBaseURL + "/" +
+		s.avatarBucket + "/" +
+		strings.Join(parts, "/")
+}
+
+func (s *StorageService) PresignedAvatarURL(
+	ctx context.Context,
+	key string,
+) (string, error) {
+	if key == "" {
+		return "", nil
+	}
+
+	expiry := 15 * time.Minute
+
+	u, err := s.client.PresignedGetObject(
+		ctx,
+		"avatar",
+		key,
+		expiry,
+		nil,
+	)
+	if err != nil {
+		return "", fmt.Errorf("generate avatar URL: %w", err)
+	}
+
+	return u.String(), nil
+}
+
+// Uploads a local file to MinIO
+func (s *StorageService) UploadAvatar(
+	ctx context.Context,
+	objectName string,
+	reader io.Reader,
+	size int64,
+	contentType string,
+) error {
+	if contentType == "" {
+		return fmt.Errorf("avatar content type is required")
+	}
+
+	info, err := s.client.PutObject(
+		ctx,
+		"avatar",
+		objectName,
+		reader,
+		size,
+		minio.PutObjectOptions{
+			ContentType: contentType,
+		},
+	)
+	if err != nil {
+		return fmt.Errorf("failed to upload avatar: %w", err)
+	}
+
+	log.Printf(
+		"Successfully uploaded avatar %s (%d bytes)",
+		objectName,
+		info.Size,
+	)
+	return nil
 }

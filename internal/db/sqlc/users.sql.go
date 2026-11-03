@@ -11,6 +11,34 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const changeUserPassword = `-- name: ChangeUserPassword :one
+Update USERS
+set   
+    password = $1
+WHERE
+    id = $2
+RETURNING id, username, email, password, avatar_url, created_at
+`
+
+type ChangeUserPasswordParams struct {
+	Password string      `json:"password"`
+	ID       pgtype.UUID `json:"id"`
+}
+
+func (q *Queries) ChangeUserPassword(ctx context.Context, arg ChangeUserPasswordParams) (User, error) {
+	row := q.db.QueryRow(ctx, changeUserPassword, arg.Password, arg.ID)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Username,
+		&i.Email,
+		&i.Password,
+		&i.AvatarUrl,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const createUser = `-- name: CreateUser :one
 INSERT INTO USERS (username,email,password)
 VALUES ($1,$2,$3)
@@ -35,6 +63,17 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.CreatedAt,
 	)
 	return i, err
+}
+
+const deleteUser = `-- name: DeleteUser :exec
+DELETE FROM USERS
+WHERE
+    id = $1
+`
+
+func (q *Queries) DeleteUser(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, deleteUser, id)
+	return err
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
@@ -63,6 +102,36 @@ WHERE id = $1 LIMIT 1
 
 func (q *Queries) GetUserByUserId(ctx context.Context, id pgtype.UUID) (User, error) {
 	row := q.db.QueryRow(ctx, getUserByUserId, id)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Username,
+		&i.Email,
+		&i.Password,
+		&i.AvatarUrl,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const updateUserProfile = `-- name: UpdateUserProfile :one
+Update USERS
+set 
+    username = $1,
+    avatar_url = $2
+WHERE
+    id = $3
+RETURNING id, username, email, password, avatar_url, created_at
+`
+
+type UpdateUserProfileParams struct {
+	Username  string      `json:"username"`
+	AvatarUrl pgtype.Text `json:"avatar_url"`
+	ID        pgtype.UUID `json:"id"`
+}
+
+func (q *Queries) UpdateUserProfile(ctx context.Context, arg UpdateUserProfileParams) (User, error) {
+	row := q.db.QueryRow(ctx, updateUserProfile, arg.Username, arg.AvatarUrl, arg.ID)
 	var i User
 	err := row.Scan(
 		&i.ID,

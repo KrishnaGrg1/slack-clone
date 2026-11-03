@@ -44,6 +44,81 @@ func (q *Queries) CreateChannel(ctx context.Context, arg CreateChannelParams) (C
 	return i, err
 }
 
+const deleteChannelByChannelID = `-- name: DeleteChannelByChannelID :exec
+Delete from channels c 
+where c.id = $1 
+    AND (
+        c.created_by = $2
+        OR EXISTS(
+            SELECT 1
+            FROM channel_members cm
+            WHERE cm.channel_id = c.id
+                AND cm.user_id = $2
+                AND cm.role = 'admin'
+
+        )
+    )
+`
+
+type DeleteChannelByChannelIDParams struct {
+	ID        pgtype.UUID `json:"id"`
+	CreatedBy pgtype.UUID `json:"created_by"`
+}
+
+func (q *Queries) DeleteChannelByChannelID(ctx context.Context, arg DeleteChannelByChannelIDParams) error {
+	_, err := q.db.Exec(ctx, deleteChannelByChannelID, arg.ID, arg.CreatedBy)
+	return err
+}
+
+const editChannelByChannelID = `-- name: EditChannelByChannelID :one
+UPDATE channels AS c
+SET
+    name = $1,
+    topic = $2,
+    channel_type = $3
+WHERE c.id = $4
+  AND (
+      c.created_by = $5
+      OR EXISTS (
+          SELECT 1
+          FROM channel_members AS cm
+          WHERE cm.channel_id = c.id
+            AND cm.user_id = $5
+            AND cm.role = 'admin'
+      )
+  )
+ RETURNING id, workspace_id, name, topic, channel_type, created_by, created_at
+`
+
+type EditChannelByChannelIDParams struct {
+	Name        string      `json:"name"`
+	Topic       pgtype.Text `json:"topic"`
+	ChannelType string      `json:"channel_type"`
+	ID          pgtype.UUID `json:"id"`
+	CreatedBy   pgtype.UUID `json:"created_by"`
+}
+
+func (q *Queries) EditChannelByChannelID(ctx context.Context, arg EditChannelByChannelIDParams) (Channel, error) {
+	row := q.db.QueryRow(ctx, editChannelByChannelID,
+		arg.Name,
+		arg.Topic,
+		arg.ChannelType,
+		arg.ID,
+		arg.CreatedBy,
+	)
+	var i Channel
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.Name,
+		&i.Topic,
+		&i.ChannelType,
+		&i.CreatedBy,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const getChannelById = `-- name: GetChannelById :one
 SELECT id, workspace_id, name, topic, channel_type, created_by, created_at FROM channels
 WHERE id = $1 
@@ -61,6 +136,40 @@ func (q *Queries) GetChannelById(ctx context.Context, id pgtype.UUID) (Channel, 
 		&i.ChannelType,
 		&i.CreatedBy,
 		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const getChannelMemberByID = `-- name: GetChannelMemberByID :one
+SELECT u.id, u.username, u.email, u.avatar_url,cm.role
+FROM channel_members cm
+JOIN users u ON u.id = cm.user_id
+WHERE cm.channel_id = $1 
+AND cm.user_id = $2
+`
+
+type GetChannelMemberByIDParams struct {
+	ChannelID pgtype.UUID `json:"channel_id"`
+	UserID    pgtype.UUID `json:"user_id"`
+}
+
+type GetChannelMemberByIDRow struct {
+	ID        pgtype.UUID `json:"id"`
+	Username  string      `json:"username"`
+	Email     string      `json:"email"`
+	AvatarUrl pgtype.Text `json:"avatar_url"`
+	Role      string      `json:"role"`
+}
+
+func (q *Queries) GetChannelMemberByID(ctx context.Context, arg GetChannelMemberByIDParams) (GetChannelMemberByIDRow, error) {
+	row := q.db.QueryRow(ctx, getChannelMemberByID, arg.ChannelID, arg.UserID)
+	var i GetChannelMemberByIDRow
+	err := row.Scan(
+		&i.ID,
+		&i.Username,
+		&i.Email,
+		&i.AvatarUrl,
+		&i.Role,
 	)
 	return i, err
 }

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"strings"
 
 	"github.com/KrishnaGrg1/slack-clone/internal/ai"
 	apiRouter "github.com/KrishnaGrg1/slack-clone/internal/api"
@@ -47,7 +48,12 @@ func main() {
 	}
 
 	ors := openrouter.NewOpenRouterService(cfg.OPENROUTER_API_KEY, cfg.OPENROUTER_MODEL, cfg.OPENROUTER_AUDIO_MODEL)
-	st, err := storage.NewMinIOStorage(cfg.MINIO_URL, cfg.MINIO_ACESSKEY, cfg.MINIO_SECRET_ACESSKEY)
+	useSSL := true
+	if strings.Contains(cfg.MINIO_URL, ":9000") || strings.Contains(cfg.MINIO_URL, "127.0.0.1") {
+		useSSL = false
+	}
+	fmt.Println("useSSL", useSSL)
+	st, err := storage.NewMinIOStorage(cfg.MINIO_URL, cfg.MINIO_ACESSKEY, cfg.MINIO_SECRET_ACESSKEY, useSSL)
 	if err != nil {
 		log.Fatal("storage:", err)
 	}
@@ -66,7 +72,7 @@ func main() {
 	go writer.Run(ctx)
 
 	callHandler := handler.NewCallHandler(s, ors, st, queueClient)
-	router := apiRouter.NewRouter(cfg, s, h, callHandler)
+	router := apiRouter.NewRouter(cfg, s, h, callHandler, st)
 
 	log.Println("Server running on", cfg.PORT)
 	if err := http.ListenAndServe(addr, router); err != nil {

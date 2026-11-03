@@ -22,8 +22,8 @@ import { cn } from '#/lib/utils'
 import { useInviteWorkspace } from '#/hooks/use-workspace'
 import { Button } from '#/components/ui/button'
 
-const slugRoute = getRouteApi('/workspace/$slug')
-const workspaceRoute = getRouteApi('/workspace')
+export const slugRoute = getRouteApi('/workspace/$slug')
+export const workspaceRoute = getRouteApi('/workspace')
 
 export const Route = createFileRoute('/workspace/$slug/')({
   component: RouteComponent,

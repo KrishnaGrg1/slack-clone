@@ -1,7 +1,12 @@
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useRouter } from '@tanstack/react-router'
 import { useMutation } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { createWorkspace, inviteWorkspace, joinWorkspace } from '#/lib/services/workspace.service'
+import {
+  createWorkspace,
+  editWorkspace,
+  inviteWorkspace,
+  joinWorkspace,
+} from '#/lib/services/workspace.service'
 
 export function useCreateWorkspace() {
   const navigate = useNavigate()
@@ -36,7 +41,26 @@ export function useJoinWorkspace() {
     mutationFn: (id: string) => joinWorkspace({ data: { id } }),
     onSuccess: (data) => {
       toast.success(data.message)
-      navigate({ to: `/workspace/$slug`, params: { slug: data.data.workspace.slug } })
+      navigate({
+        to: `/workspace/$slug`,
+        params: { slug: data.data.workspace.slug },
+      })
+    },
+    onError: (err: Error) => {
+      toast.error(err.message)
+    },
+  })
+}
+
+export function useEditWorkspace() {
+  const navigate = useNavigate()
+   const router = useRouter()
+  return useMutation({
+    mutationFn: editWorkspace,
+    onSuccess: async(data) => {
+      await router.invalidate()
+      toast.success(data.message)
+      navigate({ to: `/workspace/${data.data.slug}` })
     },
     onError: (err: Error) => {
       toast.error(err.message)

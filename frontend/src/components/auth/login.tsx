@@ -11,7 +11,7 @@ import { Input } from '#/components/ui/input'
 export default function LoginForm() {
   const [showPassword, setShowPassword] = useState(false)
   const { mutate: login, isPending, error: loginError } = useLogin()
-
+  console.log('hello')
   const form = useForm({
     defaultValues: {
       email: '',

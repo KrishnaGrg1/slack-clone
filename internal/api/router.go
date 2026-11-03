@@ -9,20 +9,21 @@ import (
 	"github.com/KrishnaGrg1/slack-clone/internal/hub"
 	"github.com/KrishnaGrg1/slack-clone/internal/middleware"
 	"github.com/KrishnaGrg1/slack-clone/internal/response"
+	"github.com/KrishnaGrg1/slack-clone/internal/storage"
 	"github.com/KrishnaGrg1/slack-clone/internal/store"
 	"github.com/go-chi/chi"
 )
 
 // func NewRouter(cfg *config.Config, store *store.Store, h *hub.Hub, ors *openrouter.OpenRouterService, storage *storage.StorageService, queue *queue.Queue) http.Handler {
 
-func NewRouter(cfg *config.Config, store *store.Store, h *hub.Hub, callHandler *handler.CallHandler) http.Handler {
+func NewRouter(cfg *config.Config, store *store.Store, h *hub.Hub, callHandler *handler.CallHandler, st *storage.StorageService) http.Handler {
 	r := chi.NewRouter()
 	r.Use(middleware.CORS(cfg.FRONTEND_URL))
 	r.Use(Logger)
 
 	authHandler := handler.NewAuthHandler(store, cfg.JWT_SECRET)
 	channelHandler := handler.NewChannelHandler(store)
-	userHandler := handler.NewUserHandler(store)
+	userHandler := handler.NewUserHandler(store, st)
 	msgHandler := handler.NewMessageHandler(store, h)
 	workspaceHandler := handler.NewWorkspaceHandler(store, cfg.FRONTEND_URL)
 	// call recordings are handled through the workspace routes.
@@ -63,8 +64,13 @@ func registerProtectedRoutes(
 		r.Get("/ws", func(w http.ResponseWriter, r *http.Request) {
 			hub.ServeWs(h, store, w, r)
 		})
+		r.Route("/user", func(r chi.Router) {
+			r.Get("/me", userHandler.GetMe)
+			r.Patch("/me", userHandler.EditProfile)
+			r.Patch("/me/password", userHandler.ChangePassword)
+			r.Delete("/me", userHandler.DeleteAccount)
+		})
 
-		r.Get("/user/me", userHandler.GetMe)
 		r.Post("/calls/{id}/recording", callHandler.UploadRecording)
 		r.Route("/workspaces", func(r chi.Router) {
 			r.Get("/search", workspaceHandler.SearchWorkspace)
@@ -82,7 +88,7 @@ func registerProtectedRoutes(
 
 				r.Group(func(r chi.Router) {
 					r.Use(middleware.WorkspaceAuth(store.Queries))
-					registerWorkspaceRoutes(r, channelHandler, msgHandler, callHandler)
+					registerWorkspaceRoutes(r, channelHandler, msgHandler)
 				})
 			})
 		})
@@ -92,13 +98,14 @@ func registerWorkspaceRoutes(
 	r chi.Router,
 	channelHandler *handler.ChannelHandler,
 	msgHandler *handler.MessageHandler,
-	callHandler *handler.CallHandler,
 ) {
 	r.Get("/channels", channelHandler.GetChannels)
 	r.Post("/channels", channelHandler.CreateChannel)
 
 	r.Route("/channels/{id}", func(r chi.Router) {
 		r.Get("/", channelHandler.GetChannel)
+		r.Put("/", channelHandler.EditChannel)
+		r.Delete("/", channelHandler.DeleteChannel)
 		r.Post("/join", channelHandler.JoinChannel)
 		r.Delete("/leave", channelHandler.LeaveChannel)
 		r.Get("/messages", msgHandler.GetMessages)

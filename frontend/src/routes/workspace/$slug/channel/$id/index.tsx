@@ -14,16 +14,19 @@ import {
   Circle,
   Code,
   Hash,
+  Info,
   Italic,
   MessageSquare,
   MessageSquareText,
   MoreHorizontal,
   Paperclip,
+  Pencil,
   Phone,
   Plus,
   Search,
   SendHorizontal,
   Smile,
+  Trash2,
   Video,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -57,14 +60,43 @@ import { useCall } from '#/hooks/use-call'
 import VideoTile from '#/components/call/VideoTile'
 import { Card } from '#/components/ui/card'
 import { Button } from '#/components/ui/button'
-import { Badge } from '#/components/ui/badge'
-import type { Call, CallSummary } from '#/lib/types/call.type'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '#/components/ui/dropdown-menu'
+// import { Badge } from '#/components/ui/badge'
+// import type { Call, CallSummary } from '#/lib/types/call.type'
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '#/components/ui/alert-dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '#/components/ui/dialog'
+import { Separator } from '#/components/ui/separator'
+import { Badge } from '#/components/ui/badge'
+import { DetailRow } from '#/components/ui/detailRow'
+import { ChannelDetailsDialog } from '#/components/channel/channelDetailsDialog'
 export const Route = createFileRoute('/workspace/$slug/channel/$id/')({
   component: RouteComponent,
 })
 
-const routeApi = getRouteApi('/workspace/$slug')
+export const routeApi = getRouteApi('/workspace/$slug')
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
@@ -497,6 +529,7 @@ function RouteComponent() {
 
   const { data: channels } = useGetChannels(workspaceId)
   const { data: channel } = useGetChannel(workspaceId, id)
+  console.log('channel details', channel)
   const { data: channelMessages, isLoading } = useChannelMessages(
     id,
     workspaceId,
@@ -697,6 +730,9 @@ function RouteComponent() {
     window.open(`/workspace/${slug}/channel/${id}/huddle`, '_blank')
   }, [call.callId, id, slug])
 
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
+
+  const [channelDetailsOpen, setChannelDetailsOpen] = useState(false)
   // ── render ───────────────────────────────────────────────────────────────────
   return (
     <TooltipProvider delay={200}>
@@ -750,15 +786,83 @@ function RouteComponent() {
               side="bottom"
               className="h-8 w-8"
             />
-            <IconButton
-              icon={MoreHorizontal}
-              label="More"
-              side="bottom"
-              className="h-8 w-8"
-            />
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <IconButton
+                    icon={MoreHorizontal}
+                    label="More"
+                    side="bottom"
+                    className="h-8 w-8 cursor-pointer"
+                  />
+                }
+              />
+              <DropdownMenuContent
+                align="end"
+                className="w-48 border-[#2A2A3A] bg-[#1C1C28] text-[#F5F0E8]"
+              >
+                <DropdownMenuItem
+                  className="cursor-pointer gap-2.5 focus:bg-[#2A2A3A]"
+                  onClick={() => setChannelDetailsOpen(true)}
+                >
+                  <Info className="size-4 text-[#A1A1B5]" />
+                  Channel details
+                </DropdownMenuItem>
+
+                <DropdownMenuSeparator className="bg-[#2A2A3A]" />
+
+                <DropdownMenuItem
+                  className="cursor-pointer gap-2.5 focus:bg-[#2A2A3A]"
+                  // onClick={handleEdit}
+                >
+                  <Pencil className="size-4 text-[#A1A1B5]" />
+                  Edit channel
+                </DropdownMenuItem>
+
+                <DropdownMenuSeparator className="bg-[#2A2A3A]" />
+
+                <DropdownMenuItem
+                  variant="destructive"
+                  className="cursor-pointer gap-2.5"
+                  onClick={() => setConfirmDeleteOpen(true)}
+                >
+                  <Trash2 className="size-4" />
+                  Delete channel
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </header>
+        {channel?.data.channel && (
+          <ChannelDetailsDialog
+            channel={channel?.data.channel}
+            channelMembers={channel.data.channel_members}
+            open={channelDetailsOpen}
+            onOpenChange={setChannelDetailsOpen}
+          />
+        )}
 
+        <AlertDialog
+          open={confirmDeleteOpen}
+          onOpenChange={setConfirmDeleteOpen}
+        >
+          <AlertDialogContent className="border-[#2A2A3A] bg-[#16161F] text-[#F5F0E8]">
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete this channel?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This can't be undone. Messages and calls in it will be removed.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+              // onClick={() => handleDelete()}
+              >
+                Delete
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
         {incoming && (
           <IncomingCallBanner
             callerName={callNameFor(incoming?.user_id ?? '')}

@@ -222,7 +222,6 @@ function RouteComponent() {
   // Show the user's own list when not searching, API results otherwise.
   const listToShow = isSearching ? results : myWorkspaces
   const showSearchBar = hasWorkspaces || isSearching || input.length > 0
-
   const handleChange = (value: string) => {
     setInput(value)
     setPage(1) // reset pagination whenever the query changes
@@ -268,40 +267,41 @@ function RouteComponent() {
             </CardTitle>
             <CardDescription className="mt-1.5 text-xs text-muted-foreground sm:text-sm">
               {hasWorkspaces
-                ? 'Choose a workspace to jump in, or search for one.'
-                : 'Create your first workspace to start collaborating.'}
+                ? 'Choose a workspace to jump in, or search for another one.'
+                : 'Find a workspace to join your team, or create your own to get started.'}
             </CardDescription>
 
             {/* ── search bar ── */}
-            {showSearchBar && (
-              <div className="relative mt-4">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <input
-                  type="text"
-                  value={input}
-                  onChange={(e) => handleChange(e.target.value)}
-                  placeholder="Search workspaces…"
-                  aria-label="Search workspaces"
-                  className={cn(
-                    'h-10 w-full rounded-lg border border-border bg-popover pl-9 pr-9 text-sm text-foreground',
-                    'placeholder:text-muted-foreground',
-                    'focus:outline-none focus-visible:ring-1 focus-visible:ring-[#E8A838]',
-                  )}
-                />
-                {isSearching && isFetching ? (
-                  <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />
-                ) : input ? (
-                  <button
-                    type="button"
-                    onClick={clear}
-                    aria-label="Clear search"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                ) : null}
-              </div>
-            )}
+
+            <div className="relative mt-4">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+
+              <input
+                type="text"
+                value={input}
+                onChange={(e) => handleChange(e.target.value)}
+                placeholder="Search for a workspace to join..."
+                aria-label="Search workspaces"
+                className={cn(
+                  'h-11 w-full rounded-lg border border-border bg-popover pl-9 pr-9 text-sm text-foreground',
+                  'placeholder:text-muted-foreground',
+                  'focus:outline-none focus-visible:ring-1 focus-visible:ring-primary',
+                )}
+              />
+
+              {isSearching && isFetching ? (
+                <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />
+              ) : input ? (
+                <button
+                  type="button"
+                  onClick={clear}
+                  aria-label="Clear search"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              ) : null}
+            </div>
           </CardHeader>
 
           <CardContent className="p-0">

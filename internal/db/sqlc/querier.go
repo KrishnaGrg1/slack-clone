@@ -15,6 +15,7 @@ type Querier interface {
 	AddWorkspaceMember(ctx context.Context, arg AddWorkspaceMemberParams) error
 	// the caller must have been in this call, and it must belong to this channel
 	CanUploadRecording(ctx context.Context, arg CanUploadRecordingParams) (bool, error)
+	ChangeUserPassword(ctx context.Context, arg ChangeUserPasswordParams) (User, error)
 	CloseStaleCalls(ctx context.Context) error
 	CloseStaleParticipants(ctx context.Context) error
 	CreateCall(ctx context.Context, arg CreateCallParams) (Call, error)
@@ -24,14 +25,18 @@ type Querier interface {
 	CreateMessage(ctx context.Context, arg CreateMessageParams) (Message, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	CreateWorkspace(ctx context.Context, arg CreateWorkspaceParams) (Workspace, error)
+	DeleteChannelByChannelID(ctx context.Context, arg DeleteChannelByChannelIDParams) error
 	DeleteMessage(ctx context.Context, arg DeleteMessageParams) error
+	DeleteUser(ctx context.Context, id pgtype.UUID) error
 	DeleteWorkspace(ctx context.Context, arg DeleteWorkspaceParams) error
+	EditChannelByChannelID(ctx context.Context, arg EditChannelByChannelIDParams) (Channel, error)
 	EditMessage(ctx context.Context, arg EditMessageParams) (Message, error)
 	EditWorkspace(ctx context.Context, arg EditWorkspaceParams) (Workspace, error)
 	EndCall(ctx context.Context, id pgtype.UUID) error
 	GenerateWorkspaceInvite(ctx context.Context, arg GenerateWorkspaceInviteParams) (GenerateWorkspaceInviteRow, error)
 	GetCallByID(ctx context.Context, id pgtype.UUID) (Call, error)
 	GetChannelById(ctx context.Context, id pgtype.UUID) (Channel, error)
+	GetChannelMemberByID(ctx context.Context, arg GetChannelMemberByIDParams) (GetChannelMemberByIDRow, error)
 	GetChannelMembers(ctx context.Context, channelID pgtype.UUID) ([]GetChannelMembersRow, error)
 	GetChannelMessages(ctx context.Context, arg GetChannelMessagesParams) ([]GetChannelMessagesRow, error)
 	GetChannels(ctx context.Context) ([]Channel, error)
@@ -51,6 +56,7 @@ type Querier interface {
 	LeaveChannel(ctx context.Context, arg LeaveChannelParams) error
 	MarkCallParticipantLeft(ctx context.Context, arg MarkCallParticipantLeftParams) error
 	SearchWorkspaces(ctx context.Context, arg SearchWorkspacesParams) ([]Workspace, error)
+	UpdateUserProfile(ctx context.Context, arg UpdateUserProfileParams) (User, error)
 }
 
 var _ Querier = (*Queries)(nil)

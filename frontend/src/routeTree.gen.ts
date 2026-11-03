@@ -17,8 +17,12 @@ import { Route as WorkspaceIndexRouteImport } from './routes/workspace/index'
 import { Route as WorkspaceSlugRouteRouteImport } from './routes/workspace/$slug/route'
 import { Route as WorkspaceCreateRouteImport } from './routes/workspace/create'
 import { Route as WorkspaceSlugIndexRouteImport } from './routes/workspace/$slug/index'
+import { Route as WorkspaceSlugEditRouteImport } from './routes/workspace/$slug/edit'
 import { Route as WorkspaceInviteInvite_codeRouteImport } from './routes/workspace/invite/$invite_code'
+import { Route as WorkspaceSlugChannelCreateRouteImport } from './routes/workspace/$slug/channel/create'
 import { Route as WorkspaceSlugDmUserIdRouteImport } from './routes/workspace/$slug/dm/$userId'
+import { Route as WorkspaceSlugProfileIndexRouteImport } from './routes/workspace/$slug/profile/index'
+import { Route as WorkspaceSlugProfileEditRouteImport } from './routes/workspace/$slug/profile/edit'
 import { Route as WorkspaceSlugChannelIdIndexRouteImport } from './routes/workspace/$slug/channel/$id/index'
 import { Route as WorkspaceSlugChannelIdHuddleRouteImport } from './routes/workspace/$slug/channel/$id/huddle'
 
@@ -62,17 +66,40 @@ const WorkspaceSlugIndexRoute = WorkspaceSlugIndexRouteImport.update({
   path: '/',
   getParentRoute: () => WorkspaceSlugRouteRoute,
 } as any)
+const WorkspaceSlugEditRoute = WorkspaceSlugEditRouteImport.update({
+  id: '/edit',
+  path: '/edit',
+  getParentRoute: () => WorkspaceSlugRouteRoute,
+} as any)
 const WorkspaceInviteInvite_codeRoute =
   WorkspaceInviteInvite_codeRouteImport.update({
     id: '/invite/$invite_code',
     path: '/invite/$invite_code',
     getParentRoute: () => WorkspaceRouteRoute,
   } as any)
+const WorkspaceSlugChannelCreateRoute =
+  WorkspaceSlugChannelCreateRouteImport.update({
+    id: '/channel/create',
+    path: '/channel/create',
+    getParentRoute: () => WorkspaceSlugRouteRoute,
+  } as any)
 const WorkspaceSlugDmUserIdRoute = WorkspaceSlugDmUserIdRouteImport.update({
   id: '/dm/$userId',
   path: '/dm/$userId',
   getParentRoute: () => WorkspaceSlugRouteRoute,
 } as any)
+const WorkspaceSlugProfileIndexRoute =
+  WorkspaceSlugProfileIndexRouteImport.update({
+    id: '/profile/',
+    path: '/profile/',
+    getParentRoute: () => WorkspaceSlugRouteRoute,
+  } as any)
+const WorkspaceSlugProfileEditRoute =
+  WorkspaceSlugProfileEditRouteImport.update({
+    id: '/profile/edit',
+    path: '/profile/edit',
+    getParentRoute: () => WorkspaceSlugRouteRoute,
+  } as any)
 const WorkspaceSlugChannelIdIndexRoute =
   WorkspaceSlugChannelIdIndexRouteImport.update({
     id: '/channel/$id/',
@@ -94,9 +121,13 @@ export interface FileRoutesByFullPath {
   '/register': typeof authRegisterRoute
   '/workspace/create': typeof WorkspaceCreateRoute
   '/workspace/': typeof WorkspaceIndexRoute
+  '/workspace/$slug/edit': typeof WorkspaceSlugEditRoute
   '/workspace/invite/$invite_code': typeof WorkspaceInviteInvite_codeRoute
   '/workspace/$slug/': typeof WorkspaceSlugIndexRoute
+  '/workspace/$slug/channel/create': typeof WorkspaceSlugChannelCreateRoute
   '/workspace/$slug/dm/$userId': typeof WorkspaceSlugDmUserIdRoute
+  '/workspace/$slug/profile/edit': typeof WorkspaceSlugProfileEditRoute
+  '/workspace/$slug/profile/': typeof WorkspaceSlugProfileIndexRoute
   '/workspace/$slug/channel/$id/huddle': typeof WorkspaceSlugChannelIdHuddleRoute
   '/workspace/$slug/channel/$id/': typeof WorkspaceSlugChannelIdIndexRoute
 }
@@ -106,9 +137,13 @@ export interface FileRoutesByTo {
   '/register': typeof authRegisterRoute
   '/workspace/create': typeof WorkspaceCreateRoute
   '/workspace': typeof WorkspaceIndexRoute
+  '/workspace/$slug/edit': typeof WorkspaceSlugEditRoute
   '/workspace/invite/$invite_code': typeof WorkspaceInviteInvite_codeRoute
   '/workspace/$slug': typeof WorkspaceSlugIndexRoute
+  '/workspace/$slug/channel/create': typeof WorkspaceSlugChannelCreateRoute
   '/workspace/$slug/dm/$userId': typeof WorkspaceSlugDmUserIdRoute
+  '/workspace/$slug/profile/edit': typeof WorkspaceSlugProfileEditRoute
+  '/workspace/$slug/profile': typeof WorkspaceSlugProfileIndexRoute
   '/workspace/$slug/channel/$id/huddle': typeof WorkspaceSlugChannelIdHuddleRoute
   '/workspace/$slug/channel/$id': typeof WorkspaceSlugChannelIdIndexRoute
 }
@@ -121,9 +156,13 @@ export interface FileRoutesById {
   '/(auth)/register': typeof authRegisterRoute
   '/workspace/create': typeof WorkspaceCreateRoute
   '/workspace/': typeof WorkspaceIndexRoute
+  '/workspace/$slug/edit': typeof WorkspaceSlugEditRoute
   '/workspace/invite/$invite_code': typeof WorkspaceInviteInvite_codeRoute
   '/workspace/$slug/': typeof WorkspaceSlugIndexRoute
+  '/workspace/$slug/channel/create': typeof WorkspaceSlugChannelCreateRoute
   '/workspace/$slug/dm/$userId': typeof WorkspaceSlugDmUserIdRoute
+  '/workspace/$slug/profile/edit': typeof WorkspaceSlugProfileEditRoute
+  '/workspace/$slug/profile/': typeof WorkspaceSlugProfileIndexRoute
   '/workspace/$slug/channel/$id/huddle': typeof WorkspaceSlugChannelIdHuddleRoute
   '/workspace/$slug/channel/$id/': typeof WorkspaceSlugChannelIdIndexRoute
 }
@@ -137,9 +176,13 @@ export interface FileRouteTypes {
     | '/register'
     | '/workspace/create'
     | '/workspace/'
+    | '/workspace/$slug/edit'
     | '/workspace/invite/$invite_code'
     | '/workspace/$slug/'
+    | '/workspace/$slug/channel/create'
     | '/workspace/$slug/dm/$userId'
+    | '/workspace/$slug/profile/edit'
+    | '/workspace/$slug/profile/'
     | '/workspace/$slug/channel/$id/huddle'
     | '/workspace/$slug/channel/$id/'
   fileRoutesByTo: FileRoutesByTo
@@ -149,9 +192,13 @@ export interface FileRouteTypes {
     | '/register'
     | '/workspace/create'
     | '/workspace'
+    | '/workspace/$slug/edit'
     | '/workspace/invite/$invite_code'
     | '/workspace/$slug'
+    | '/workspace/$slug/channel/create'
     | '/workspace/$slug/dm/$userId'
+    | '/workspace/$slug/profile/edit'
+    | '/workspace/$slug/profile'
     | '/workspace/$slug/channel/$id/huddle'
     | '/workspace/$slug/channel/$id'
   id:
@@ -163,9 +210,13 @@ export interface FileRouteTypes {
     | '/(auth)/register'
     | '/workspace/create'
     | '/workspace/'
+    | '/workspace/$slug/edit'
     | '/workspace/invite/$invite_code'
     | '/workspace/$slug/'
+    | '/workspace/$slug/channel/create'
     | '/workspace/$slug/dm/$userId'
+    | '/workspace/$slug/profile/edit'
+    | '/workspace/$slug/profile/'
     | '/workspace/$slug/channel/$id/huddle'
     | '/workspace/$slug/channel/$id/'
   fileRoutesById: FileRoutesById
@@ -235,6 +286,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkspaceSlugIndexRouteImport
       parentRoute: typeof WorkspaceSlugRouteRoute
     }
+    '/workspace/$slug/edit': {
+      id: '/workspace/$slug/edit'
+      path: '/edit'
+      fullPath: '/workspace/$slug/edit'
+      preLoaderRoute: typeof WorkspaceSlugEditRouteImport
+      parentRoute: typeof WorkspaceSlugRouteRoute
+    }
     '/workspace/invite/$invite_code': {
       id: '/workspace/invite/$invite_code'
       path: '/invite/$invite_code'
@@ -242,11 +300,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkspaceInviteInvite_codeRouteImport
       parentRoute: typeof WorkspaceRouteRoute
     }
+    '/workspace/$slug/channel/create': {
+      id: '/workspace/$slug/channel/create'
+      path: '/channel/create'
+      fullPath: '/workspace/$slug/channel/create'
+      preLoaderRoute: typeof WorkspaceSlugChannelCreateRouteImport
+      parentRoute: typeof WorkspaceSlugRouteRoute
+    }
     '/workspace/$slug/dm/$userId': {
       id: '/workspace/$slug/dm/$userId'
       path: '/dm/$userId'
       fullPath: '/workspace/$slug/dm/$userId'
       preLoaderRoute: typeof WorkspaceSlugDmUserIdRouteImport
+      parentRoute: typeof WorkspaceSlugRouteRoute
+    }
+    '/workspace/$slug/profile/': {
+      id: '/workspace/$slug/profile/'
+      path: '/profile'
+      fullPath: '/workspace/$slug/profile/'
+      preLoaderRoute: typeof WorkspaceSlugProfileIndexRouteImport
+      parentRoute: typeof WorkspaceSlugRouteRoute
+    }
+    '/workspace/$slug/profile/edit': {
+      id: '/workspace/$slug/profile/edit'
+      path: '/profile/edit'
+      fullPath: '/workspace/$slug/profile/edit'
+      preLoaderRoute: typeof WorkspaceSlugProfileEditRouteImport
       parentRoute: typeof WorkspaceSlugRouteRoute
     }
     '/workspace/$slug/channel/$id/': {
@@ -267,15 +346,23 @@ declare module '@tanstack/react-router' {
 }
 
 interface WorkspaceSlugRouteRouteChildren {
+  WorkspaceSlugEditRoute: typeof WorkspaceSlugEditRoute
   WorkspaceSlugIndexRoute: typeof WorkspaceSlugIndexRoute
+  WorkspaceSlugChannelCreateRoute: typeof WorkspaceSlugChannelCreateRoute
   WorkspaceSlugDmUserIdRoute: typeof WorkspaceSlugDmUserIdRoute
+  WorkspaceSlugProfileEditRoute: typeof WorkspaceSlugProfileEditRoute
+  WorkspaceSlugProfileIndexRoute: typeof WorkspaceSlugProfileIndexRoute
   WorkspaceSlugChannelIdHuddleRoute: typeof WorkspaceSlugChannelIdHuddleRoute
   WorkspaceSlugChannelIdIndexRoute: typeof WorkspaceSlugChannelIdIndexRoute
 }
 
 const WorkspaceSlugRouteRouteChildren: WorkspaceSlugRouteRouteChildren = {
+  WorkspaceSlugEditRoute: WorkspaceSlugEditRoute,
   WorkspaceSlugIndexRoute: WorkspaceSlugIndexRoute,
+  WorkspaceSlugChannelCreateRoute: WorkspaceSlugChannelCreateRoute,
   WorkspaceSlugDmUserIdRoute: WorkspaceSlugDmUserIdRoute,
+  WorkspaceSlugProfileEditRoute: WorkspaceSlugProfileEditRoute,
+  WorkspaceSlugProfileIndexRoute: WorkspaceSlugProfileIndexRoute,
   WorkspaceSlugChannelIdHuddleRoute: WorkspaceSlugChannelIdHuddleRoute,
   WorkspaceSlugChannelIdIndexRoute: WorkspaceSlugChannelIdIndexRoute,
 }

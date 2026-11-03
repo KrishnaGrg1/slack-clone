@@ -6,9 +6,13 @@ import {
   Hash,
   Home,
   LogOut,
+  Pencil,
   Plus,
   Search,
   Settings,
+  Settings2,
+  SettingsIcon,
+  UserRound,
   X,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -69,7 +73,6 @@ export default function AppSidebar({
   channels,
   workspaceDetails,
   user,
-  onAddChannel,
 }: {
   channels: Channel[]
   workspaceDetails: {
@@ -78,7 +81,6 @@ export default function AppSidebar({
   }
   user: User
   /** Wire this to your "create channel" dialog. */
-  onAddChannel?: () => void
 }) {
   const { workspace, members } = workspaceDetails
   const { mutate: logOut } = useLogOut()
@@ -119,7 +121,9 @@ export default function AppSidebar({
 
   const noResults =
     isFiltering && filteredChannels.length === 0 && sortedMembers.length === 0
-
+  const avatarSrc = user.avatar_url?.startsWith('http')
+    ? user.avatar_url
+    : `http://${user.avatar_url}`
   return (
     <Sidebar collapsible="icon">
       {/* Workspace switcher */}
@@ -247,10 +251,14 @@ export default function AppSidebar({
             <SidebarGroupAction
               title="Add channel"
               aria-label="Add channel"
-              onClick={onAddChannel}
               className="text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
             >
-              <Plus className="size-3.5" />
+              <Link
+                to="/workspace/$slug/channel/create"
+                params={{ slug: workspace.slug }}
+              >
+                <Plus className="size-3.5" />
+              </Link>
             </SidebarGroupAction>
 
             <SidebarGroupContent>
@@ -385,6 +393,55 @@ export default function AppSidebar({
             </SidebarGroupContent>
           </SidebarGroup>
         )}
+        {workspace.created_by == user.id && (
+          <>
+            <SidebarSeparator />
+            <SidebarGroup>
+              <DropdownMenu>
+                {/* Workspace name and dropdown chevron */}
+                <DropdownMenuTrigger
+                  render={
+                    <SidebarMenuButton
+                      size="lg"
+                      className="h-11 text-[13px] data-popup-open:bg-sidebar-accent"
+                    />
+                  }
+                >
+                  <SettingsIcon />
+                  Admin
+                </DropdownMenuTrigger>
+
+                <DropdownMenuContent align="start" className="w-56">
+                  <DropdownMenuItem
+                    render={
+                      <Link
+                        to="/workspace/$slug/edit"
+                        params={{ slug: workspace.slug }}
+                      />
+                    }
+                    className="cursor-pointer"
+                  >
+                    <Pencil className="size-4 text-muted-foreground" />
+                    Edit workspace
+                  </DropdownMenuItem>
+
+                  <DropdownMenuItem
+                    // render={
+                    //   <Link
+                    //     to="/workspace/$slug/settings"
+                    //     params={{ slug: workspace.slug }}
+                    //   />
+                    // }
+                    className="cursor-pointer"
+                  >
+                    <Settings2 className="size-4 text-muted-foreground" />
+                    Workspace settings
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </SidebarGroup>
+          </>
+        )}
       </SidebarContent>
 
       {/* Current user */}
@@ -402,8 +459,8 @@ export default function AppSidebar({
               >
                 <Avatar className="size-7 shrink-0 rounded-md">
                   <AvatarImage
-                    src={user.avatar_url ?? undefined}
-                    alt=""
+                    src={avatarSrc}
+                    alt={user.username}
                     className="rounded-md"
                   />
                   <AvatarFallback className="rounded-md bg-primary text-xs font-bold text-primary-foreground">
@@ -423,13 +480,23 @@ export default function AppSidebar({
               </DropdownMenuTrigger>
 
               <DropdownMenuContent align="start" side="top" className="w-52">
+                <DropdownMenuItem
+                  className="cursor-pointer"
+                  // onClick={() => navigate({ to: '/settings/profile' })}
+                  render={
+                    <Link
+                      to="/workspace/$slug/profile"
+                      params={{ slug: workspace.slug }}
+                    />
+                  }
+                >
+                  <UserRound className="mr-2 size-4" />
+                  Profile settings
+                </DropdownMenuItem>
+
                 <DropdownMenuItem className="cursor-pointer">
                   <Bell className="mr-2 size-4" />
                   Notifications
-                </DropdownMenuItem>
-                <DropdownMenuItem className="cursor-pointer">
-                  <Settings className="mr-2 size-4" />
-                  Settings
                 </DropdownMenuItem>
 
                 <DropdownMenuSeparator />

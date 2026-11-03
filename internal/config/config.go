@@ -40,8 +40,8 @@ func Load() *Config {
 		OPENROUTER_AUDIO_MODEL: getEnv("OPENROUTER_AUDIO_MODEL", ""),
 		FRONTEND_URL:           getEnv("FRONTEND_URL", ""),
 		MINIO_URL:              getEnv("MINIO_URL", "localhost:9000"),
-		MINIO_ACESSKEY:         getEnv("MINIO_ACCESSKEY", "minioadmin"),
-		MINIO_SECRET_ACESSKEY:  getEnv("MINIO_SECRET_ACCESSKEY", "minioadmin"),
+		MINIO_ACESSKEY:         getEnv("MINIO_ACESSKEY", "minioadmin"),
+		MINIO_SECRET_ACESSKEY:  getEnv("MINIO_SECRET_ACESSKEY", "minioadmin"),
 	}
 }
 

@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"net/http"
 	"strings"
 
@@ -10,6 +11,7 @@ import (
 	"github.com/KrishnaGrg1/slack-clone/internal/response"
 	"github.com/KrishnaGrg1/slack-clone/internal/store"
 	"github.com/go-chi/chi"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 // ChannelType is the allowed set of channel visibility values.
@@ -31,6 +33,12 @@ type CreateChannelInput struct {
 	ChannelType ChannelType `json:"channel_type"`
 }
 
+type EditChannelInput struct {
+	Name        string      `json:"name"`
+	Topic       string      `json:"topic"`
+	ChannelType ChannelType `json:"channel_type"`
+}
+
 // ChannelHandler holds the dependencies for all channel-related routes.
 type ChannelHandler struct {
 	store *store.Store
@@ -39,6 +47,29 @@ type ChannelHandler struct {
 // NewChannelHandler constructs a ChannelHandler.
 func NewChannelHandler(store *store.Store) *ChannelHandler {
 	return &ChannelHandler{store: store}
+}
+
+func (h *ChannelHandler) checkChannelMember(ctx context.Context, channelUUID pgtype.UUID, userUUID pgtype.UUID) (bool, error) {
+	return h.store.Queries.IsChannelMember(ctx, db.IsChannelMemberParams{
+		ChannelID: channelUUID,
+		UserID:    userUUID,
+	})
+}
+
+// CheckChannelMember verifies the channel exists and whether the user is already a member.
+// This centralizes the repeated membership validation logic used by join/leave flows.
+func (h *ChannelHandler) CheckChannelMember(ctx context.Context, channelUUID pgtype.UUID, userUUID pgtype.UUID) (db.Channel, bool, error) {
+	channel, err := h.store.Queries.GetChannelById(ctx, channelUUID)
+	if err != nil {
+		return db.Channel{}, false, err
+	}
+
+	isMember, err := h.checkChannelMember(ctx, channelUUID, userUUID)
+	if err != nil {
+		return db.Channel{}, false, err
+	}
+
+	return channel, isMember, nil
 }
 
 // CreateChannel handles POST /api/v1/workspaces/{workspaceID}/channels.
@@ -230,20 +261,14 @@ func (h *ChannelHandler) JoinChannel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Guard duplicate membership
-	isMember, err := h.store.Queries.IsChannelMember(
-		r.Context(),
-		db.IsChannelMemberParams{
-			ChannelID: channelUUID,
-			UserID:    userUUID,
-		},
-	)
+	channel, isMember, err := h.CheckChannelMember(r.Context(), channelUUID, userUUID)
 	if err != nil {
-		response.InternalServerError(
+		response.Error(
 			w,
-			"CH_012",
-			"failed to check channel membership",
-			err.Error(),
+			http.StatusNotFound,
+			"channel not found",
+			"CH_011",
+			"no channel with that ID",
 		)
 		return
 	}
@@ -306,20 +331,14 @@ func (h *ChannelHandler) LeaveChannel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Guard: must be a member to leave
-	isMember, err := h.store.Queries.IsChannelMember(
-		r.Context(),
-		db.IsChannelMemberParams{
-			ChannelID: channelUUID,
-			UserID:    userUUID,
-		},
-	)
+	_, isMember, err := h.CheckChannelMember(r.Context(), channelUUID, userUUID)
 	if err != nil {
-		response.InternalServerError(
+		response.Error(
 			w,
-			"CH_017",
-			"failed to check channel membership",
-			err.Error(),
+			http.StatusNotFound,
+			"channel not found",
+			"CH_016",
+			"no channel with that ID",
 		)
 		return
 	}
@@ -352,4 +371,169 @@ func (h *ChannelHandler) LeaveChannel(w http.ResponseWriter, r *http.Request) {
 	}
 
 	response.Success(w, http.StatusOK, "left channel", nil)
+}
+
+// editChannel handles put /api/v1/workspaces/{workspaceID}/channels/{id}
+func (h *ChannelHandler) EditChannel(w http.ResponseWriter, r *http.Request) {
+	var req EditChannelInput
+	if err := response.Read(r, &req); err != nil {
+		response.BadRequest(
+			w,
+			"CH_001",
+			"invalid request body",
+			"request body must be valid JSON",
+		)
+		return
+	}
+
+	req.Name = strings.TrimSpace(req.Name)
+	if req.Name == "" {
+		response.BadRequest(
+			w,
+			"CH_002",
+			"name is required",
+			"channel name cannot be empty",
+		)
+		return
+	}
+	req.Topic = strings.TrimSpace(req.Topic)
+	if req.Topic == "" {
+		response.BadRequest(
+			w,
+			"CH_003",
+			"topic is required",
+			"channel topic cannot be empty",
+		)
+		return
+	}
+
+	if !req.ChannelType.IsValid() {
+		response.BadRequest(
+			w,
+			"CH_003",
+			"invalid channel type",
+			`channel type must be "public" or "private"`,
+		)
+		return
+	}
+	userUUID, _ := middleware.UserUUIDFromCtx(r.Context())
+	channelUUID, err := pgutil.ParseToPGUUID(chi.URLParam(r, "id"))
+	if err != nil {
+		response.BadRequest(
+			w,
+			"CH_015",
+			"invalid channel ID",
+			"channel ID must be a valid UUID",
+		)
+		return
+	}
+	channel, _, err := h.CheckChannelMember(r.Context(), channelUUID, userUUID)
+	if err != nil {
+		response.Error(
+			w,
+			http.StatusNotFound,
+			"channel not found",
+			"CH_016",
+			"no channel with that ID",
+		)
+		return
+	}
+	channelMembers, err := h.store.Queries.GetChannelMemberByID(r.Context(), db.GetChannelMemberByIDParams{
+		ChannelID: channel.ID,
+		UserID:    userUUID,
+	})
+	if err != nil {
+		response.InternalServerError(
+			w,
+			"CH_017",
+			"failed to fetch channel members",
+			err.Error(),
+		)
+		return
+	}
+	if channelMembers.Role != "admin" || channel.CreatedBy != userUUID {
+		response.Error(
+			w,
+			http.StatusUnauthorized,
+			"CH_016",
+			"Unauthorized user",
+			"Admin access required to edit these channel",
+		)
+		return
+	}
+
+	updatedChannel, err := h.store.Queries.EditChannelByChannelID(
+		r.Context(),
+		db.EditChannelByChannelIDParams{
+			Name:        req.Name,
+			Topic:       pgtype.Text{String: req.Topic, Valid: true},
+			ChannelType: string(req.ChannelType),
+			ID:          channelUUID,
+			CreatedBy:   userUUID,
+		},
+	)
+	if err != nil {
+		response.InternalServerError(
+			w,
+			"CH_018",
+			"failed to edit channel",
+			err.Error(),
+		)
+		return
+	}
+	response.Success(w, http.StatusAccepted, "updated channel", updatedChannel)
+}
+
+// deleteChannel handles delete /api/v1/workspaces/{workspaceID}/channels/{id}
+func (h *ChannelHandler) DeleteChannel(w http.ResponseWriter, r *http.Request) {
+	userUUID, _ := middleware.UserUUIDFromCtx(r.Context())
+	channelUUID, err := pgutil.ParseToPGUUID(chi.URLParam(r, "id"))
+	if err != nil {
+		response.BadRequest(
+			w,
+			"CH_015",
+			"invalid channel ID",
+			"channel ID must be a valid UUID",
+		)
+		return
+	}
+	channel, _, err := h.CheckChannelMember(r.Context(), channelUUID, userUUID)
+	if err != nil {
+		response.Error(
+			w,
+			http.StatusNotFound,
+			"channel not found",
+			"CH_016",
+			"no channel with that ID",
+		)
+		return
+	}
+	channelMembers, err := h.store.Queries.GetChannelMemberByID(r.Context(), db.GetChannelMemberByIDParams{
+		ChannelID: channel.ID,
+		UserID:    userUUID,
+	})
+	if err != nil {
+		response.InternalServerError(
+			w,
+			"CH_017",
+			"failed to fetch channel members",
+			err.Error(),
+		)
+		return
+	}
+	if channelMembers.Role != "admin" || channel.CreatedBy != userUUID {
+		response.Error(
+			w,
+			http.StatusUnauthorized,
+			"CH_016",
+			"Unauthorized user",
+			"Admin access required to edit these channel",
+		)
+		return
+	}
+	h.store.Queries.DeleteChannelByChannelID(r.Context(), db.DeleteChannelByChannelIDParams{
+		ID:        channelUUID,
+		CreatedBy: channel.CreatedBy,
+	})
+	response.Success(w, http.StatusAccepted, "channel deleted", nil)
 }
